@@ -36,6 +36,7 @@ export function WithdrawalsPage() {
 	const paidAmount = paid.reduce((sum, request) => sum + Number(request.amount || 0), 0);
 	const stripeAvailable = sumStripeBalance(stripeBalance.data?.available);
 	const stripePending = sumStripeBalance(stripeBalance.data?.pending);
+	const stripeConnectReserved = sumStripeBalance(stripeBalance.data?.connectReserved);
 
 	const columns: ColumnDef<WithdrawalRequest>[] = [
 		{
@@ -165,7 +166,18 @@ export function WithdrawalsPage() {
 			/>
 			<div className='grid gap-5 md:grid-cols-2 xl:grid-cols-4'>
 				<MetricCard title='Pending Review' value={String(pending.length)} helper={currency(pendingAmount)} icon={<Clock3 size={22} />} />
-				<MetricCard title='Stripe Available' value={currency(stripeAvailable)} helper={stripeBalance.isLoading ? 'Loading Stripe balance' : 'Platform transfer balance'} icon={<DollarSign size={22} />} />
+				<MetricCard
+					title='Stripe Available'
+					value={currency(stripeAvailable)}
+					helper={
+						stripeBalance.isLoading
+							? 'Loading Stripe balance'
+							: stripeConnectReserved > 0
+								? `Connect reserved: ${currency(stripeConnectReserved)}`
+								: 'Platform transfer balance'
+					}
+					icon={<DollarSign size={22} />}
+				/>
 				<MetricCard title='Stripe Pending' value={currency(stripePending)} helper='Not yet available for transfer' icon={<Clock3 size={22} />} />
 				<MetricCard title='Paid Requests' value={String(paid.length)} helper={currency(paidAmount)} icon={<Send size={22} />} />
 			</div>
@@ -242,7 +254,7 @@ export function WithdrawalsPage() {
 							<Detail label='Requested date' value={formatDate(selected.createdAt)} />
 						</div>
 						<DetailBlock label='Payee note' value={selected.requesterNote || 'No note provided.'} />
-						{selected.status === 'failed' ? (
+						{selected.status === 'failed' || Boolean(selected.metadata?.stripeErrorMessage) ? (
 							<>
 								<DetailBlock label='Failure reason' value={adminWithdrawalFailureReason(selected)} />
 								<DetailBlock label='Payee-facing message' value={organizerWithdrawalMessage(selected)} />
@@ -287,7 +299,12 @@ export function WithdrawalsPage() {
 }
 
 function adminWithdrawalFailureReason(request: WithdrawalRequest) {
-	const value = request.metadata?.adminMessage ?? request.metadata?.stripeErrorMessage ?? request.metadata?.errorMessage ?? request.adminNote;
+	const adminMsg = typeof request.metadata?.adminMessage === 'string' ? request.metadata.adminMessage.trim() : '';
+	const stripeMsg = typeof request.metadata?.stripeErrorMessage === 'string' ? request.metadata.stripeErrorMessage.trim() : '';
+	if (adminMsg && stripeMsg && !adminMsg.includes(stripeMsg)) {
+		return `${adminMsg} (Stripe: ${stripeMsg})`;
+	}
+	const value = adminMsg || stripeMsg || request.metadata?.errorMessage || request.adminNote;
 	return typeof value === 'string' && value.trim() ? value : 'Payout failed.';
 }
 

@@ -36,9 +36,13 @@ export type WithdrawalRequest = {
 	failedAt?: string | null;
 };
 
+export type StripeBalanceEntry = { amount: number; currency: string; sourceTypes?: Record<string, number> };
+
 export type StripeBalance = {
-	available: Array<{ amount: number; currency: string; sourceTypes?: Record<string, number> }>;
-	pending: Array<{ amount: number; currency: string; sourceTypes?: Record<string, number> }>;
+	available: StripeBalanceEntry[];
+	pending: StripeBalanceEntry[];
+	connectReserved?: StripeBalanceEntry[];
+	instantAvailable?: StripeBalanceEntry[];
 };
 
 export function getWithdrawalRequests(status?: string) {
