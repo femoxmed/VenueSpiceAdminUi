@@ -12,6 +12,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 	const [orderId, setOrderId] = useState('');
 	const [refundType, setRefundType] = useState<'full' | 'partial'>('full');
 	const [amount, setAmount] = useState<string>('');
+	const [organizerNetDeduction, setOrganizerNetDeduction] = useState<string>('');
 	const [stripeRefundId, setStripeRefundId] = useState('');
 	const [method, setMethod] = useState('stripe');
 	const [externalReference, setExternalReference] = useState('');
@@ -37,6 +38,13 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 			return;
 		}
 
+		const parsedOrganizerDeduction =
+			refundType === 'partial' && organizerNetDeduction.trim() !== '' ? Number(organizerNetDeduction) : undefined;
+		if (parsedOrganizerDeduction !== undefined && (!Number.isFinite(parsedOrganizerDeduction) || parsedOrganizerDeduction < 0)) {
+			setError('Organizer net deduction must be zero or a positive number.');
+			return;
+		}
+
 		setBusy(true);
 		setError('');
 		try {
@@ -44,6 +52,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 				orderId: orderId.trim(),
 				refundType,
 				amount: numAmount,
+				...(parsedOrganizerDeduction !== undefined ? { organizerNetDeduction: parsedOrganizerDeduction } : {}),
 				stripeRefundId: stripeRefundId.trim() || undefined,
 				externalReference: externalReference.trim() || undefined,
 				method,
@@ -129,6 +138,27 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 						/>
 					</div>
 				</div>
+
+				{refundType === 'partial' ? (
+					<div>
+						<label className="block text-sm font-medium text-slate-700 mb-1">
+							Organizer Net Deduction ($) <span className="text-slate-400 font-normal">(Optional)</span>
+						</label>
+						<input
+							type="number"
+							step="0.01"
+							min="0"
+							className={input}
+							placeholder="Defaults to refunded ticket/subtotal amount (up to organizer net)"
+							value={organizerNetDeduction}
+							disabled={busy}
+							onChange={(e) => setOrganizerNetDeduction(e.target.value)}
+						/>
+						<p className="mt-1 text-xs text-slate-500">
+							Leave blank to deduct the refunded amount from organizer net directly (without prorating buyer-paid fees).
+						</p>
+					</div>
+				) : null}
 
 				<div className="grid grid-cols-2 gap-3">
 					<div>

@@ -31,7 +31,7 @@ export function RefundsPage() {
 	const reconcileExternal = async (row: RefundRequest) => { const method = window.prompt('External refund method (cash, bank transfer, other):'); if (!method) return; const reference = window.prompt('External reference (optional):') || undefined; const note = window.prompt('Reconciliation note (required):'); if (!note) return; await reconcileExternalRefund(row.id, { amount: Number(row.amount), method, reference, note }); window.location.reload(); };
 	const cancelRequest = async (id: string) => { const reason = window.prompt('Cancellation reason (required):'); if (!reason) return; await cancelRefundRequest(id, reason); window.location.reload(); };
 
-	const refunded = refunds.filter((refund) => refund.status === 'succeeded');
+	const refunded = refunds.filter((refund) => ['succeeded', 'manually_reconciled'].includes(refund.status));
 	const requested = refunds.filter((refund) => refund.status === 'requested');
 	const refundExposure = refunded.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);
 	const requestedExposure = requested.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);

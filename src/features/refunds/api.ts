@@ -6,7 +6,7 @@ export type RefundRequest = {
 	orderId: string;
 	customerEmail: string;
 	reason?: string | null;
-	status: 'requested' | 'approved' | 'processing' | 'succeeded' | 'declined' | 'failed';
+	status: 'requested' | 'approved' | 'processing' | 'succeeded' | 'declined' | 'failed' | 'manually_reconciled' | 'cancelled';
 	amount: number | string;
 	currency: string;
 	stripeRefundId?: string | null;
@@ -59,6 +59,7 @@ export type RecordExternalRefundPayload = {
 	orderId: string;
 	refundType: 'full' | 'partial';
 	amount: number;
+	organizerNetDeduction?: number;
 	stripeRefundId?: string;
 	externalReference?: string;
 	method?: string;
