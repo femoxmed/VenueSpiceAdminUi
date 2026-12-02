@@ -45,6 +45,44 @@ export type StripeBalance = {
 	instantAvailable?: StripeBalanceEntry[];
 };
 
+export type AdminOrganizerEventBalance = {
+	eventId: string;
+	eventTitle: string;
+	available: number;
+	withdrawable?: number;
+	pending: number;
+	paidOut: number;
+	grossEarnings: number;
+	fundsStatus?: 'settled' | 'escrow';
+};
+
+export type AdminOrganizerBalance = {
+	currency: string;
+	pending: number;
+	available: number;
+	withdrawable?: number;
+	paidOut: number;
+	totalEarned: number;
+	byEvent?: AdminOrganizerEventBalance[];
+};
+
+export type MarkWithdrawalPaidPayload = {
+	reference?: string;
+	method?: string;
+	note?: string;
+	amountPaid?: number;
+};
+
+export type RecordManualTransferPayload = {
+	organizationId: string;
+	eventId?: string;
+	amount: number;
+	method?: string;
+	reference?: string;
+	note?: string;
+	allowPending?: boolean;
+};
+
 export function getWithdrawalRequests(status?: string) {
 	const query = status ? `?status=${encodeURIComponent(status)}` : '';
 	return apiClient<WithdrawalRequest[]>(`/organizer-sales/admin/withdrawal-requests${query}`);
@@ -72,4 +110,22 @@ export function payWithdrawalRequest(id: string) {
 	return apiClient<WithdrawalRequest>(`/organizer-sales/admin/withdrawal-requests/${id}/pay`, {
 		method: 'POST',
 	});
+}
+
+export function markWithdrawalRequestPaid(id: string, payload: MarkWithdrawalPaidPayload) {
+	return apiClient<WithdrawalRequest>(`/organizer-sales/admin/withdrawal-requests/${id}/mark-paid`, {
+		method: 'POST',
+		body: JSON.stringify(payload),
+	});
+}
+
+export function recordAdminManualTransfer(payload: RecordManualTransferPayload) {
+	return apiClient<WithdrawalRequest>('/organizer-sales/admin/manual-transfers', {
+		method: 'POST',
+		body: JSON.stringify(payload),
+	});
+}
+
+export function getOrganizerBalanceForAdmin(organizationId: string) {
+	return apiClient<AdminOrganizerBalance>(`/organizer-sales/balance?organizationId=${encodeURIComponent(organizationId)}`);
 }
