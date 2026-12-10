@@ -98,6 +98,12 @@ const items = [
 		roles: [Role.SUPER_ADMIN, Role.PLATFORM_ADMIN, Role.ADMIN, Role.ORG_ADMIN],
 	},
 	{
+		to: '/tax',
+		label: 'Tax reports',
+		icon: Receipt,
+		roles: [Role.SUPER_ADMIN, Role.PLATFORM_ADMIN, Role.ADMIN],
+	},
+	{
 		to: '/transactions',
 		label: 'Transactions',
 		icon: CreditCard,

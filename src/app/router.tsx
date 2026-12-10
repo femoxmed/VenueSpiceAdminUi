@@ -8,6 +8,7 @@ import { EventDetailPage } from '@/pages/events/[id]';
 import { AgentsPage } from '@/pages/agents';
 import { OrdersPage } from '@/pages/orders';
 import { RevenuePage } from '@/pages/revenue';
+import TaxPage from '@/pages/tax';
 import { TransactionsPage } from '@/pages/transactions';
 import { RefundsPage } from '@/pages/refunds';
 import { WithdrawalsPage } from '@/pages/withdrawals';
@@ -155,6 +156,10 @@ export const router = createBrowserRouter([
 						<RevenuePage />
 					</RoleGuard>
 				),
+			},
+			{
+				path: 'tax',
+				element: <RoleGuard roles={platformAdminRoles}><TaxPage /></RoleGuard>,
 			},
 			{
 				path: 'transactions',

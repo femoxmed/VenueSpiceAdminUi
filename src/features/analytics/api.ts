@@ -12,4 +12,8 @@ export type AnalyticsReport = {
 export const analyticsApi = {
   report: (report: ReportName, filters: ReportFilters) => apiClient<AnalyticsReport>(`/analytics/reports/${report}`, { query: filters }),
   export: (report: ReportName, filters: ReportFilters, format: 'csv' | 'xlsx' = 'csv') => apiClient<Blob>(`/analytics/reports/${report}/export`, { query: {...filters, format}, responseType: 'blob' }),
+  tax: (filters: TaxReportFilters) => apiClient<TaxReport>('/analytics/tax', { query: filters }),
+  taxExport: (filters: TaxReportFilters, format: 'csv' | 'xlsx' = 'csv') => apiClient<Blob>('/analytics/tax/export', { query: { ...filters, format }, responseType: 'blob' }),
 };
+export type TaxReportFilters = { start: string; end: string; organizationId?: string; eventId?: string; state?: string; scope?: 'all' | 'venue_spice' | 'organizer' };
+export type TaxReport = { definition: string; start: string; end: string; scope: string; columns: {key:string;label:string}[]; rows: Array<Record<string, string|number|null>>; totals: Array<Record<string,string|number|null>> };
