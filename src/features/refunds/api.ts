@@ -10,7 +10,8 @@ export type RefundRequest = {
 	amount: number | string;
 	currency: string;
 	stripeRefundId?: string | null;
-	policySnapshot?: AdminRefundPreview | null;
+	reconciliationMethod?: 'stripe' | 'external' | null;
+	policySnapshot?: (AdminRefundPreview & { taxPortionKnown?: boolean; isExternalReconciliation?: boolean; taxAllocationCorrection?: { taxPortion: number; correctedAt: string; correctedById: string; note: string } }) | null;
 	reviewNote?: string | null;
 	reviewedAt?: string | null;
 	completedAt?: string | null;
@@ -60,6 +61,7 @@ export type RecordExternalRefundPayload = {
 	refundType: 'full' | 'partial';
 	amount: number;
 	organizerNetDeduction?: number;
+	taxPortion?: number;
 	stripeRefundId?: string;
 	externalReference?: string;
 	method?: string;
@@ -72,6 +74,9 @@ export const recordExternalStripeRefund = (payload: RecordExternalRefundPayload)
 		method: 'POST',
 		body: JSON.stringify(payload),
 	});
+
+export const correctRefundTaxAllocation = (id: string, payload: { taxPortion: number; note: string }) =>
+	apiClient<RefundRequest>(`/refunds/requests/${encodeURIComponent(id)}/tax-allocation`, { method: 'POST', body: JSON.stringify(payload) });
 
 export const getRefundDiagnostics = (id:string) => apiClient<ReconciliationRow & {
  reviewedAt:string|null; approvalAuditFound:boolean; providerError:string|null; retry:string;

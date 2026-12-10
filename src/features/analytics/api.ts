@@ -16,4 +16,6 @@ export const analyticsApi = {
   taxExport: (filters: TaxReportFilters, format: 'csv' | 'xlsx' = 'csv') => apiClient<Blob>('/analytics/tax/export', { query: { ...filters, format }, responseType: 'blob' }),
 };
 export type TaxReportFilters = { start: string; end: string; organizationId?: string; eventId?: string; state?: string; scope?: 'all' | 'venue_spice' | 'organizer' };
-export type TaxReport = { definition: string; start: string; end: string; scope: string; columns: {key:string;label:string}[]; rows: Array<Record<string, string|number|null>>; totals: Array<Record<string,string|number|null>> };
+export type TaxReportRow = { bucket: string; currency: string; state: string; collector: string; event_name: string; organization_name: string; salesSubtotal: number; taxCollected: number; taxRefunded: number; refundTaxIncomplete: boolean; netTaxObligation: number | null; orders: number };
+export type TaxReportTotal = { bucket: string; currency: string; salesSubtotal: number; taxCollected: number; taxRefunded: number; refundTaxIncomplete: boolean; incompleteRefundTaxOrders: number; netTaxObligation: number | null; orders: number };
+export type TaxReport = { definition: string; start: string; end: string; scope: string; columns: {key:string;label:string}[]; rows: TaxReportRow[]; totals: TaxReportTotal[] };

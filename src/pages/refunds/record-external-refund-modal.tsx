@@ -12,6 +12,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 	const [orderId, setOrderId] = useState('');
 	const [refundType, setRefundType] = useState<'full' | 'partial'>('full');
 	const [amount, setAmount] = useState<string>('');
+	const [taxPortion, setTaxPortion] = useState<string>('');
 	const [organizerNetDeduction, setOrganizerNetDeduction] = useState<string>('');
 	const [stripeRefundId, setStripeRefundId] = useState('');
 	const [method, setMethod] = useState('stripe');
@@ -22,6 +23,14 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 	const [error, setError] = useState('');
 	const [success, setSuccess] = useState('');
 
+	const closeModal = () => {
+		if (busy) return;
+		setError('');
+		setSuccess('');
+		setTaxPortion('');
+		onClose();
+	};
+
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!orderId.trim()) {
@@ -31,6 +40,11 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 		const numAmount = Number(amount);
 		if (!Number.isFinite(numAmount) || numAmount <= 0) {
 			setError('Please enter a valid positive refund amount.');
+			return;
+		}
+		const parsedTaxPortion = taxPortion.trim() === '' ? undefined : Number(taxPortion);
+		if (parsedTaxPortion !== undefined && (!Number.isFinite(parsedTaxPortion) || parsedTaxPortion < 0 || parsedTaxPortion > numAmount)) {
+			setError('Tax portion must be zero or more and cannot exceed the refund amount.');
 			return;
 		}
 		if (reason.trim().length < 5) {
@@ -52,6 +66,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 				orderId: orderId.trim(),
 				refundType,
 				amount: numAmount,
+				...(parsedTaxPortion !== undefined ? { taxPortion: parsedTaxPortion } : {}),
 				...(parsedOrganizerDeduction !== undefined ? { organizerNetDeduction: parsedOrganizerDeduction } : {}),
 				stripeRefundId: stripeRefundId.trim() || undefined,
 				externalReference: externalReference.trim() || undefined,
@@ -62,6 +77,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 
 			const result = await recordExternalStripeRefund(payload);
 			setSuccess(`Refund ${result.id} successfully recorded and reconciled with ledger!`);
+			setTaxPortion('');
 			await queryClient.invalidateQueries({ queryKey: ['refund-requests'] });
 			await queryClient.invalidateQueries({ queryKey: ['ticket-orders'] });
 			await queryClient.invalidateQueries({ queryKey: ['reconciliation'] });
@@ -79,13 +95,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 	return (
 		<Modal
 			open={open}
-			onClose={() => {
-				if (!busy) {
-					setError('');
-					setSuccess('');
-					onClose();
-				}
-			}}
+			onClose={closeModal}
 			title="Record External / Stripe Refund"
 			description="Manually reconcile a refund that was issued directly in Stripe Dashboard or via external payment. This automatically deducts the organizer's balance and keeps audit ledgers consistent."
 		>
@@ -123,7 +133,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 
 					<div>
 						<label className="block text-sm font-medium text-slate-700 mb-1">
-							Refund Amount ($) <span className="text-red-500">*</span>
+							Refund Amount (order currency) <span className="text-red-500">*</span>
 						</label>
 						<input
 							type="number"
@@ -159,6 +169,24 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 						</p>
 					</div>
 				) : null}
+
+				<div>
+					<label className="block text-sm font-medium text-slate-700 mb-1">
+						Tax portion included in refund <span className="text-slate-400 font-normal">(Optional; leave blank if unknown)</span>
+					</label>
+					<input
+						type="number"
+						step="0.01"
+						min="0"
+						max={amount || undefined}
+						className={input}
+						placeholder="Enter the refunded tax in the order currency"
+						value={taxPortion}
+						disabled={busy}
+						onChange={(e) => setTaxPortion(e.target.value)}
+					/>
+					<p className="mt-1 text-xs text-slate-500">Use the tax amount shown on the payment/refund receipt. Leaving it blank marks tax refunded as unknown in tax reports.</p>
+				</div>
 
 				<div className="grid grid-cols-2 gap-3">
 					<div>
@@ -236,7 +264,7 @@ export function RecordExternalRefundModal({ open, onClose }: { open: boolean; on
 						type="button"
 						className={button}
 						disabled={busy}
-						onClick={onClose}
+						onClick={closeModal}
 					>
 						Cancel
 					</button>
